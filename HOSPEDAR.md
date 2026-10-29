@@ -15,6 +15,47 @@ navegador <══════ vídeo/áudio direto (WebRTC) ══════> 
 
 ---
 
+## ☁️ Rodando na VM da Magalu (a mesma do Dokai) — o jeito atual
+
+O Kenfeh divide a VM `dokai` (Ubuntu, IP 201.23.64.189) com o Dokai, sem se misturarem:
+
+| | Dokai | Kenfeh |
+|---|---|---|
+| Pasta na VM | `/opt/dokai` | `/opt/kenfeh` |
+| Processo (PM2) | `dokai` | `kenfeh` |
+| Porta | 3000 | **3001** |
+| Banco | `Backend/data/dokai.db` | `data/kennyfe.db` |
+| Backup diário | 04:00 em `/opt/dokai/backups` | 04:10 em `/opt/kenfeh/backups` (7 dias) |
+
+O túnel da Cloudflare que já roda na VM atende os dois sites (um túnel pode ter vários nomes de host). Nenhuma porta nova é aberta.
+
+**Primeira vez** (leva o banco, os uploads e o `.env` deste PC; se o Kenfeh já estiver na VM, o script para sem mexer em nada):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\instalar-na-vm.ps1
+```
+
+**Apontar o domínio para a VM** (painel da Cloudflare, Zero Trust → Redes → Tunnels):
+1. No túnel antigo `kenfeh` (o do notebook), aba **Nomes de host públicos**: remova `kenfeh.shop` (e `www`, se houver).
+2. No túnel **Dokai**, aba **Nomes de host públicos** → **Adicionar**: domínio `kenfeh.shop`, tipo **HTTP**, URL `localhost:3001`. Repita para `www.kenfeh.shop`, se quiser.
+3. Abra https://kenfeh.shop. Depois disso pode desligar o `iniciar-kenfeh.bat` e o serviço do túnel `kenfeh` no notebook.
+
+**Atualizar o site** (só código e site; não mexe em banco, uploads nem `.env` da VM, e não reinicia o Dokai):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\atualizar-vps.ps1
+```
+
+**Mudar algo do `.env`** (TURN, código de cadastro): edite `/opt/kenfeh/.env` na VM e rode `sudo pm2 restart kenfeh --update-env`.
+
+**Ver o que está acontecendo** (na VM): `sudo pm2 logs kenfeh --lines 50`, `sudo pm2 list`, `free -m`.
+
+A VM é pequena (1 vCPU, ~1 GB de RAM, mais 2 GB de swap). O PM2 reinicia só o Kenfeh se ele passar de 300 MB, para não apertar o Dokai.
+
+Os passos abaixo (notebook) ficam como plano B, caso a VM esteja fora do ar.
+
+---
+
 ## 1. Preparar o notebook
 
 Na pasta do projeto (PowerShell):
