@@ -178,7 +178,10 @@ export function openInhaler() {
     el('h3', {}, '💨 Modo inalador'),
     el('div', { class: 'inh-row' }, PRESETS.map(([m, label]) => el('button', { class: 'btn btn-ghost btn-sm', onclick: () => pick(m) }, label))),
     el('div', { class: 'inh-row' }, hours, 'h', mins, 'min'),
-    el('label', { class: 'inh-row' }, shake, 'Tremer junto'),
+    // o iPhone não deixa página nenhuma vibrar o aparelho (navigator.vibrate nem existe lá)
+    typeof navigator.vibrate === 'function'
+      ? el('label', { class: 'inh-row' }, shake, 'Tremer junto')
+      : el('small', {}, '📵 Este aparelho não deixa sites fazerem o celular tremer (no iPhone é sempre assim). Vai ter o som e a tremida na tela.'),
     el('div', { class: 'inh-row' },
       el('button', { class: 'btn btn-ghost', onclick: close }, 'Cancelar'),
       el('button', { class: 'btn btn-primary', onclick: go }, 'Ligar'))
