@@ -200,10 +200,13 @@ function buildRouter(io, hub) {
   });
 
   r.post('/auth/login', rateLimit(10, 5 * 60e3), (req, res) => {
-    const username = String(req.body.username || '').trim().toLowerCase();
-    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+    // entra com o usuário ou com o e-mail (usuário nunca tem "@" e o e-mail é único no banco)
+    const login = String(req.body.username || '').trim().toLowerCase();
+    const user = login.includes('@')
+      ? db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(login)
+      : db.prepare('SELECT * FROM users WHERE username = ?').get(login);
     if (!user || !auth.verifyPassword(String(req.body.password || ''), user.password_hash))
-      return res.status(401).json({ error: 'Usuário ou senha incorretos.' });
+      return res.status(401).json({ error: 'Usuário, e-mail ou senha incorretos.' });
     auth.setSessionCookie(req, res, auth.createSession(user.id));
     stats.track(user.id, 'login');
     res.json({ user: auth.selfUser(user) });

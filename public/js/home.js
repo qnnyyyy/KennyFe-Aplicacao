@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { openProfile, activityLine } from './profile.js';
 import { gameEmoji } from './gamesdata.js';
 import { AdminPanel } from './admin.js';
+import { openInhaler } from './inhaler.js';
 
 export class Home {
   constructor(app, { selectGroup, newGroupDialog }) {
@@ -175,7 +176,8 @@ export class Home {
         el('button', { class: 'btn btn-primary', onclick: () => { this.tab = 'add'; this.render(); } }, icon('plus', 16), 'Adicionar amigo'),
         el('button', { class: 'btn btn-ghost', onclick: () => this.newGroupDialog('create') }, '✨ Criar grupo'),
         el('button', { class: 'btn btn-ghost', onclick: () => this.newGroupDialog('join') }, '🔗 Entrar com convite'),
-        el('a', { class: 'btn btn-ghost', href: '/coop', target: '_blank', rel: 'noopener', title: 'App do Modo Coop: amigos jogando no seu PC' }, icon('download', 16), 'Baixar app (Coop)')),
+        el('a', { class: 'btn btn-ghost', href: '/coop', target: '_blank', rel: 'noopener', title: 'App do Modo Coop: amigos jogando no seu PC' }, icon('download', 16), 'Baixar app (Coop)'),
+        me.isAdmin ? el('button', { class: 'btn btn-ghost', onclick: openInhaler }, '💨 Modo inalador') : null),
       me.email ? null : el('div', { class: 'email-nudge' }, '📧 Sua conta ainda não tem e-mail.',
         el('button', { class: 'btn btn-ghost btn-sm', onclick: () => this.app.openSettings('account') }, 'Adicionar e-mail'))
     );

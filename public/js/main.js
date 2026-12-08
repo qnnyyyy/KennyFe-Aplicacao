@@ -92,6 +92,10 @@ function showAuth() {
     $('#auth-submit').textContent = m === 'login' ? 'Entrar' : 'Criar conta';
     form.password.autocomplete = m === 'login' ? 'current-password' : 'new-password';
     form.email.required = m === 'register';
+    // no "Entrar" o campo aceita usuário ou e-mail; no cadastro é só o nome de usuário
+    $('#auth-user-label').textContent = m === 'login' ? 'Usuário ou e-mail' : 'Usuário';
+    form.username.placeholder = m === 'login' ? 'seu_usuario ou voce@email.com' : 'seu_usuario';
+    form.username.maxLength = m === 'login' ? 120 : 24;
     $('#auth-error').textContent = '';
   };
   $$('.auth-tabs button').forEach((b) => (b.onclick = () => setMode(b.dataset.tab)));
