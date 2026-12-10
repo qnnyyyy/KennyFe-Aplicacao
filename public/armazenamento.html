@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b14" />
+  <meta name="robots" content="noindex" />
+  <title>Armazenamento · Kenfeh</title>
+  <link rel="icon" type="image/svg+xml" href="/img/kenfeh-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <link rel="stylesheet" href="/css/storage.css" />
+</head>
+<body class="st-body">
+  <div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="st-app" id="st-app">
+    <header class="st-top glass">
+      <a class="st-brand" href="/" title="Voltar ao Kenfeh"><img src="/img/kenfeh-mark.svg" alt="" /><b>Armazena<span>mento</span></b></a>
+      <div class="st-usage" id="st-usage"></div>
+      <a class="btn btn-ghost btn-sm" href="/">← Kenfeh</a>
+    </header>
+    <main class="st-main" id="st-main"><p class="muted st-loading">Carregando…</p></main>
+  </div>
+  <div class="st-drop hidden" id="st-drop"><div><div class="st-drop-ic">📥</div><b>Solte para guardar</b><small>Arquivos e pastas inteiras</small></div></div>
+  <aside class="st-queue glass hidden" id="st-queue"></aside>
+  <div class="st-modal hidden" id="st-modal"></div>
+  <script type="module" src="/js/storage.js"></script>
+</body>
+</html>

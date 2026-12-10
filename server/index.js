@@ -73,6 +73,8 @@ async function main() {
   const { COMMANDS } = require('./commands').attachCommands(io, hub, { createGame: games.createGame });
 
   app.get('/api/commands', auth.requireAuth, (_req, res) => res.json({ commands: COMMANDS }));
+  // Armazenamento do dono (arquivos no Telegram): antes do /api geral por causa dos pedaços binários
+  app.use('/api/storage', require('./storage').buildStorageRouter());
   app.use('/api', buildRouter(io, hub));
 
   // Arquivos enviados só para quem está logado
@@ -112,6 +114,18 @@ async function main() {
   app.get(['/coop', '/coop/'], (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.type('html').send(coopHtml);
+  });
+  // página do Armazenamento: só o dono do site entra (os outros voltam pro início)
+  const storageHtml = fs
+    .readFileSync(path.join(PUBLIC_DIR, 'armazenamento.html'), 'utf8')
+    .replaceAll('href="/css/', `href="/v/${BUILD}/css/`)
+    .replaceAll('src="/js/', `src="/v/${BUILD}/js/`)
+    .replaceAll('"/img/', `"/v/${BUILD}/img/`);
+  app.get(['/armazenamento', '/armazenamento/'], (req, res) => {
+    const u = auth.userFromToken(auth.tokenFromReq(req));
+    if (!u || !require('./stats').isAdmin(u)) return res.redirect('/');
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('html').send(storageHtml);
   });
   app.use(express.static(PUBLIC_DIR, { index: false, maxAge: 0 }));
   app.get('*', sendIndex);

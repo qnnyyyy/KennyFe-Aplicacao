@@ -1,0 +1,100 @@
+/* Armazenamento (só o dono) — mesmo visual do Kenfeh */
+.st-body { overflow: auto; }
+.st-app { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 18px 18px 120px; min-height: 100%; }
+.st-top { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; position: sticky; top: 12px; z-index: 5; }
+.st-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+.st-brand img { width: 30px; height: 30px; }
+.st-brand b { font-family: 'Unbounded', var(--font); font-size: 18px; letter-spacing: -.01em; }
+.st-brand b span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.st-usage { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.st-pill { font-size: 12.5px; padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--text-2); white-space: nowrap; }
+.st-pill b { color: var(--text); }
+.st-pill.ok { color: var(--green); box-shadow: inset 0 0 0 1px rgba(61,220,151,.35); }
+.st-loading { text-align: center; padding: 60px 0; }
+
+/* ---------- conectar ---------- */
+.st-setup { max-width: 560px; margin: 40px auto; padding: 28px; border-radius: 22px; }
+.st-setup h2 { margin: 0 0 6px; font-family: 'Unbounded', var(--font); font-size: 22px; }
+.st-steps { margin: 16px 0 18px; padding-left: 20px; color: var(--text-2); line-height: 1.6; font-size: 14px; }
+.st-steps b { color: var(--text); }
+.st-form { display: grid; gap: 12px; }
+.st-form label { display: grid; gap: 6px; font-size: 13px; color: var(--text-2); font-weight: 600; }
+.st-err { color: #ff8aa0; min-height: 18px; margin: 0; font-size: 13.5px; }
+.st-note { font-size: 12.5px; color: var(--text-3); margin-top: 14px; }
+
+/* ---------- barra de ferramentas ---------- */
+.st-bar { display: flex; align-items: center; gap: 10px; margin: 22px 0 14px; flex-wrap: wrap; }
+.st-crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-weight: 700; font-size: 17px; min-width: 0; }
+.st-crumbs button { padding: 4px 8px; border-radius: 8px; color: var(--text-2); }
+.st-crumbs button:hover { background: rgba(255,255,255,.07); color: var(--text); }
+.st-crumbs button:last-child { color: var(--text); }
+.st-crumbs i { color: var(--text-3); font-style: normal; }
+.st-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.st-search { width: 230px; padding: 9px 12px; }
+
+/* ---------- pastas ---------- */
+.st-section { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--text-3); margin: 18px 2px 10px; }
+.st-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.st-folder { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); text-align: left; transition: transform .15s, box-shadow .15s, background .15s; }
+.st-folder:hover { transform: translateY(-2px); background: rgba(41,217,255,.07); box-shadow: inset 0 0 0 1.5px rgba(41,217,255,.5); }
+.st-folder .fi { font-size: 24px; }
+.st-folder b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-folder small { color: var(--text-3); font-size: 12px; }
+.st-folder > div { min-width: 0; }
+
+/* ---------- arquivos ---------- */
+.st-files { display: grid; gap: 6px; }
+.st-file { display: grid; grid-template-columns: 42px 1fr auto auto auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1px var(--line); }
+.st-file:hover { background: rgba(255,255,255,.05); }
+.st-ficon { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 21px; background: rgba(255,255,255,.05); }
+.st-fname { min-width: 0; }
+.st-fname b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; cursor: pointer; }
+.st-fname b:hover { color: var(--cyan); }
+.st-fname small { color: var(--text-3); font-size: 12px; }
+.st-fsize { color: var(--text-2); font-size: 13px; white-space: nowrap; }
+.st-fdate { color: var(--text-3); font-size: 12.5px; white-space: nowrap; }
+.st-fact { display: flex; gap: 4px; }
+.st-fact .icon-btn, .st-ib { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; background: rgba(255,255,255,.04); }
+.st-ib:hover { background: rgba(255,255,255,.1); }
+.st-ib.del:hover { background: rgba(255,77,109,.2); }
+
+.st-empty { text-align: center; padding: 50px 20px; border-radius: 20px; border: 2px dashed var(--line-2); color: var(--text-2); }
+.st-empty .big { font-size: 44px; }
+.st-empty b { display: block; color: var(--text); font-size: 17px; margin: 8px 0 4px; }
+
+/* ---------- arrastar e soltar ---------- */
+.st-drop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(8,10,18,.78); backdrop-filter: blur(6px); }
+.st-drop > div { text-align: center; padding: 40px 60px; border-radius: 24px; border: 3px dashed var(--cyan); }
+.st-drop-ic { font-size: 54px; }
+.st-drop b { display: block; font-size: 22px; margin-top: 8px; }
+.st-drop small { color: var(--text-2); }
+
+/* ---------- fila de envio ---------- */
+.st-queue { position: fixed; right: 18px; bottom: 18px; z-index: 40; width: min(380px, calc(100vw - 36px)); border-radius: 18px; padding: 14px 16px; }
+.st-q-head { display: flex; align-items: center; gap: 8px; }
+.st-q-head b { flex: 1; }
+.st-q-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; margin: 10px 0 6px; }
+.st-q-bar i { display: block; height: 100%; background: var(--grad); border-radius: 99px; transition: width .3s; }
+.st-q-info { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--text-2); }
+.st-q-cur { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
+.st-q-errs { margin-top: 8px; max-height: 90px; overflow: auto; font-size: 12px; color: #ff8aa0; }
+
+/* ---------- visualizar ---------- */
+.st-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(5,6,12,.88); padding: 20px; }
+.st-view { max-width: min(1100px, 100%); max-height: 100%; display: grid; gap: 10px; justify-items: center; }
+.st-view img, .st-view video { max-width: 100%; max-height: calc(100vh - 120px); border-radius: 12px; background: #000; }
+.st-view iframe { width: min(1000px, 92vw); height: calc(100vh - 120px); border: 0; border-radius: 12px; background: #fff; }
+.st-view audio { width: min(520px, 90vw); }
+.st-view-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.st-view-bar b { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .st-app { padding: 10px 10px 140px; }
+  .st-usage { display: none; }
+  .st-top a.btn { margin-left: auto; }
+  .st-file { grid-template-columns: 38px 1fr auto; }
+  .st-fdate, .st-fsize { display: none; }
+  .st-search { width: 100%; }
+  .st-actions { width: 100%; margin-left: 0; }
+  .st-actions .btn { flex: 1; }
+}
