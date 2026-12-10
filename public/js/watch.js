@@ -218,7 +218,15 @@ export class WatchClient {
     const mount = el('div');
     this.box.replaceChildren(mount);
     const a = { kind: 'youtube', ready: false, metaSent: false };
-    const pos = Math.max(0, this.position(cur));
+    const pos = item.live ? 0 : Math.max(0, this.position(cur));
+    // live (Game Awards, jogos): cada um fica na ponta ao vivo, sem acertar o tempo pelo relógio da sessão
+    const checkLive = () => {
+      if (a.live || !(item.live || a.yt.getVideoData?.()?.isLive)) return;
+      a.live = true;
+      a.yt.seekTo?.(a.yt.getDuration?.() || 1e7, true);
+      const st = this.mine();
+      if (st?.current && !st.current.live) this.socket.emit('watch:meta', { channelId: st.channelId, key: a.key, live: true, title: a.yt.getVideoData?.()?.title });
+    };
     a.yt = new YT.Player(mount, {
       width: '100%',
       height: '100%',
@@ -227,6 +235,7 @@ export class WatchClient {
       events: {
         onReady: () => {
           a.ready = true;
+          checkLive();
           this.applyVolume();
           this.align(true);
         },
@@ -234,7 +243,8 @@ export class WatchClient {
           if (e.data === 1) {
             this.blocked = false;
             this.cover.classList.add('hidden');
-            if (!a.metaSent) {
+            checkLive();
+            if (!a.metaSent && !a.live) {
               a.metaSent = true;
               const d = a.yt.getVideoData?.() || {};
               const st = this.mine();
@@ -269,7 +279,11 @@ export class WatchClient {
       setVolume: (v) => a.yt.setVolume?.(v),
       mute: (m) => (m ? a.yt.mute?.() : a.yt.unMute?.()),
       setRate: () => {},
-      load: (id, start) => a.yt.loadVideoById?.({ videoId: id, startSeconds: start }),
+      load: (id, start) => {
+        a.live = false;
+        item = this.mine()?.current || item;
+        a.yt.loadVideoById?.({ videoId: id, startSeconds: start });
+      },
       destroy: () => {
         try {
           a.yt.destroy();
@@ -358,6 +372,12 @@ export class WatchClient {
     const want = this.position(st);
     const state = p.state();
     const have = p.time();
+    if (st.current.live || p.live) {
+      if (st.pausedAt) {
+        if (state === 'playing' || state === 'buffering') p.pause();
+      } else if (state !== 'playing' && state !== 'buffering') this.playOrShowBlocked(p);
+      return;
+    }
     if (st.pausedAt) {
       if (state === 'playing' || state === 'buffering') p.pause();
       if (Math.abs(have - want) > 0.6) p.seek(Math.max(0, want));
@@ -381,14 +401,17 @@ export class WatchClient {
       // diferença pequena: acelera/desacelera um pouco em vez de pular
       p.setRate(Math.abs(drift) < 0.12 ? 1 : drift > 0 ? 0.94 : 1.06);
     }
-    if (state !== 'playing' && state !== 'buffering') {
-      p.play();
-      clearTimeout(this.blockCheck);
-      this.blockCheck = setTimeout(() => {
-        const s = this.mine();
-        if (s?.current && !s.pausedAt && this.position(s) > 0 && this.player?.state() !== 'playing' && this.player?.state() !== 'buffering') this.showBlocked();
-      }, 2500);
-    }
+    if (state !== 'playing' && state !== 'buffering') this.playOrShowBlocked(p);
+  }
+
+  // manda tocar; se o navegador segurar o autoplay, mostra o botão de entrar
+  playOrShowBlocked(p) {
+    p.play();
+    clearTimeout(this.blockCheck);
+    this.blockCheck = setTimeout(() => {
+      const s = this.mine();
+      if (s?.current && !s.pausedAt && this.position(s) > 0 && this.player?.state() !== 'playing' && this.player?.state() !== 'buffering') this.showBlocked();
+    }, 2500);
   }
 
   // a camada do player acompanha o bloco "watch" do palco (dock, flutuando, lateral...)
@@ -446,7 +469,8 @@ export class WatchClient {
     const fill = this.ui.querySelector('.wu-bar i');
     if (fill && !this.dragging) fill.style.width = dur ? Math.min(100, (Math.max(0, pos) / dur) * 100) + '%' : '0%';
     const time = this.ui.querySelector('.wu-time');
-    if (time) time.textContent = `${fmt(Math.max(0, pos))} / ${dur ? fmt(dur) : '--:--'}`;
+    if (time) time.textContent = t.live ? '🔴 AO VIVO' : `${fmt(Math.max(0, pos))} / ${dur ? fmt(dur) : '--:--'}`;
+    if (fill && t.live) fill.style.width = '100%';
     const cd = this.ui.querySelector('.wu-countdown');
     if (cd) {
       const show = !st.pausedAt && pos < 0;

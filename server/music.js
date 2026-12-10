@@ -51,7 +51,8 @@ async function videoInfo(videoId) {
     const html = await get(`https://www.youtube.com/watch?v=${videoId}&hl=pt-BR`);
     const details = html.match(/"videoDetails":\{"videoId":"[\w-]{11}","title":"((?:[^"\\]|\\.)*)","lengthSeconds":"(\d+)"/);
     const author = html.match(/"videoDetails":\{.*?"author":"((?:[^"\\]|\\.)*)"/s);
-    if (details) return { ...base, title: unescape(details[1]), duration: Number(details[2]), author: author ? unescape(author[1]) : '' };
+    const live = html.includes('"isLiveNow":true'); // transmissão no ar agora: sem duração
+    if (details) return { ...base, title: unescape(details[1]), live, duration: live ? 0 : Number(details[2]), author: author ? unescape(author[1]) : '' };
   } catch {}
   try {
     const o = JSON.parse(await get(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`, 5000));

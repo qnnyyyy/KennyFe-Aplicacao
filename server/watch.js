@@ -114,7 +114,7 @@ function attachWatch(io, hub, { postBot } = {}) {
       else {
         if (/^https?:\/\//i.test(q) && !/youtu\.?be/i.test(q)) throw new Error('Esse link não toca aqui. Use YouTube ou um link direto de vídeo (.mp4/.webm). Netflix, Prime e afins: compartilhe a tela no modo 🍿 Filme / Série.');
         const { tracks } = await resolve(q);
-        items = tracks.slice(0, 50).map((t) => ({ kind: 'youtube', videoId: t.videoId, title: t.title, author: t.author, duration: t.duration, thumb: t.thumb, start: t.start || 0 }));
+        items = tracks.slice(0, 50).map((t) => ({ kind: 'youtube', videoId: t.videoId, title: t.title, author: t.author, duration: t.duration, thumb: t.thumb, live: Boolean(t.live), start: t.live ? 0 : t.start || 0 }));
       }
       const by = { id: userId, name: nameOf(userId) };
       items = items.map((it) => ({ ...it, by, key: Math.random().toString(36).slice(2, 10) }));
@@ -220,8 +220,15 @@ function attachWatch(io, hub, { postBot } = {}) {
       const st = inCall(p);
       if (!st || st.current.key !== p.key) return;
       let changed = false;
+      // live não tem fim: sem duração e sem o temporizador que pularia o vídeo
+      if (p.live && !st.current.live) {
+        st.current.live = true;
+        st.current.duration = 0;
+        clearTimeout(st.timer);
+        changed = true;
+      }
       const d = Number(p.duration);
-      if (!st.current.duration && d > 0 && d < 24 * 3600) {
+      if (!st.current.live && !st.current.duration && d > 0 && d < 24 * 3600) {
         st.current.duration = Math.round(d);
         schedule(st);
         changed = true;

@@ -11,6 +11,8 @@ import { BUILTIN_SOUNDS, renderSound, keyLabel } from './sounds.js';
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 
+const AUDIO_STATUS = { tab: '🔊 som só da aba', window: '🔊 som só da janela', clean: '🔊 som do PC, sem a call', 'echo-muted': '🔇 som desligado', echo: '⚠️ som com a call junto', missing: '🔇 sem som' };
+
 export class CallController {
   constructor(app) {
     this.app = app;
@@ -377,7 +379,7 @@ export class CallController {
       else want.set(`${base}:avatar`, { kind: 'avatar', peerId, user, name: user.displayName, muted });
       for (const [id, info] of Object.entries(meta)) {
         if (info.type !== 'screen' || !hasLiveVideo(r.streams.get(id))) continue;
-        want.set(`${base}:s:${id}`, { kind: 'screen', peerId, user, name: `${user.displayName} — ${info.name || 'Tela'}`, stream: r.streams.get(id), screenId: id, userId: r.userId, coop: info.coop || null, coopState: info.coop ? this.coop.tileState(peerId, id) : null });
+        want.set(`${base}:s:${id}`, { kind: 'screen', peerId, user, name: `${user.displayName} — ${info.name || 'Tela'}`, stream: r.streams.get(id), screenId: id, userId: r.userId, live: Boolean(info.live), volume: this.audioOut.hasStreamAudio(id) ? { value: this.audioOut.getStreamVolume(id), set: (x) => this.audioOut.setStreamVolume(id, x) } : null, coop: info.coop || null, coopState: info.coop ? this.coop.tileState(peerId, id) : null });
       }
     }
     // bloco do KenBeat (bot de música) quando está tocando nesta call
@@ -388,6 +390,18 @@ export class CallController {
     if (wt) want.set('watch', wt);
     for (const key of [...this.stage.tiles.keys()]) if (!want.has(key)) this.stage.remove(key);
     for (const [key, info] of want) this.stage.upsert(key, info);
+    // alguém começou uma live/filme: quem assiste já vê grande (uma vez só; dá para trocar no botão Layout)
+    this.autoWatched ||= new Set();
+    for (const info of want.values()) {
+      if (!info.live || this.autoWatched.has(info.screenId)) continue;
+      this.autoWatched.add(info.screenId);
+      if (this.stage.layout !== 'watch') this.autoLayout = true;
+      this.enterWatchLayout();
+    }
+    if (this.autoLayout && !this.stage.hasWatchContent()) {
+      this.autoLayout = false;
+      this.leaveWatchLayout();
+    }
     // tile que o convidado está controlando no Modo Coop
     const c = this.coop.controlling;
     const ctrlTile = c && [...this.stage.tiles.values()].find((t) => t.info.peerId === c.peerId && t.info.screenId === c.screenId && t.info.coop);
@@ -476,10 +490,33 @@ export class CallController {
     try {
       const scr = await this.media.startScreen(opts);
       const v = scr.track.getSettings();
-      toast(`${scr.name} no ar: ${v.width}×${v.height} @ ${Math.round(v.frameRate || scr.fps)} fps${scr.audioSourceId ? ' com áudio 🔊' : ''}`, 'success');
+      toast(`${scr.name} no ar: ${v.width}×${v.height} @ ${Math.round(v.frameRate || scr.fps)} fps${scr.audioSourceId && scr.audioStatus !== 'echo-muted' ? ` • ${AUDIO_STATUS[scr.audioStatus]}` : ''}`, 'success', 6000);
+      this.audioWarning(scr, opts);
     } catch (err) {
       if (err.name !== 'NotAllowedError') toast('Não foi possível compartilhar: ' + (err.message || err.name), 'error', 5000);
     }
+  }
+
+  // avisa na hora quando a transmissão vai sem som ou vai duplicar a voz da call
+  audioWarning(scr, opts) {
+    const st = scr.audioStatus;
+    if (st !== 'missing' && st !== 'echo-muted' && st !== 'echo') return;
+    const missing = st === 'missing';
+    const again = () => { this.media.stopScreen(scr.id); this.shareDialog(opts.live ? 'live' : null); };
+    modal({
+      title: missing ? '🔇 A transmissão está SEM SOM' : '⚠️ O som da call vai junto',
+      content: el('div', {},
+        el('p', {}, missing
+          ? 'O navegador não entregou o áudio. Normalmente é a chave "Compartilhar áudio", embaixo na janela de escolha, que ficou desligada.'
+          : st === 'echo-muted'
+            ? 'Seu navegador não consegue tirar a voz da call do som da tela inteira, então deixei o som da transmissão DESLIGADO para ninguém se ouvir de volta.'
+            : 'O anti-eco está desligado: quem está na call vai se ouvir de volta.'),
+        el('p', {}, 'O jeito que sempre funciona: compartilhar a ', el('b', {}, 'aba'), ' do YouTube/Twitch (Chrome ou Edge no computador) com o áudio ligado.')),
+      actions: [
+        st === 'echo-muted' ? { label: 'Ligar o som mesmo assim', onClick: (c) => { this.media.setTransmit(scr.audioSourceId, true); c(); } } : { label: 'Continuar assim', onClick: (c) => c() },
+        { label: 'Escolher de novo', primary: true, onClick: (c) => { c(); again(); } },
+      ],
+    });
   }
 
   toggleCinema(force) {
@@ -707,7 +744,7 @@ export class CallController {
         const v = s.track.getSettings();
         return el('div', { class: 'screen-row' },
           icon('monitor', 16),
-          el('div', { class: 'screen-row-info' }, el('b', {}, s.name), el('small', {}, `${v.width}×${v.height} • ${Math.round(v.frameRate || s.fps)} fps${s.audioSourceId ? ' • com áudio' : ''}`)),
+          el('div', { class: 'screen-row-info' }, el('b', {}, s.name), el('small', {}, `${v.width}×${v.height} • ${Math.round(v.frameRate || s.fps)} fps • ${s.audioSourceId && !this.media.sources.get(s.audioSourceId)?.transmit ? '🔇 som desligado' : AUDIO_STATUS[s.audioStatus] || (s.audioSourceId ? 'com áudio' : 'sem áudio')}`)),
           el('button', { class: 'icon-btn sm', title: 'Qualidade', onclick: () => { closeMenu(); this.screenQualityDialog(s.id); } }, icon('sliders', 16)),
           el('button', { class: 'icon-btn sm danger', title: 'Parar', onclick: () => { this.media.stopScreen(s.id); closeMenu(); } }, icon('x', 16))
         );
@@ -720,20 +757,29 @@ export class CallController {
   // ---------- Diálogo de compartilhamento ----------
   shareDialog(preset = null) {
     const st = settings();
+    let go = null; // botão principal (o texto muda com o tipo escolhido)
     const n = this.media.screenCounter + 1;
     const name = el('input', { class: 'input', value: `Tela ${n}`, maxlength: 30 });
-    const content = { value: preset || st.screenContent };
+    const content = { value: preset || st.screenKind || 'live' };
+    const liveHelp = el('div', { class: 'live-help' },
+      el('b', {}, 'Na janela que o navegador abrir:'),
+      el('ol', {},
+        el('li', {}, 'Fique em ', el('b', {}, '"Guia"'), ' (aba) e escolha a aba da live'),
+        el('li', {}, 'Ligue ', el('b', {}, '"Compartilhar áudio da guia"'), ', embaixo'),
+        el('li', {}, 'Clique em Compartilhar')),
+      el('small', {}, '✅ Sai só o som da live: a voz da call não entra, então ninguém se ouve em dobro. Deixe a live aberta numa aba antes e use fone.'));
     const contentPick = el('div', { class: 'choice-row' });
     const renderContent = () => {
       contentPick.replaceChildren(
         ...[
+          ['live', '📺', 'Live / Evento', 'Game Awards, jogo de futebol, YouTube, Twitch'],
           ['movie', '🍿', 'Filme / Série', 'Som + imagem fluida, ótimo pra assistir junto'],
           ['motion', '🎮', 'Jogo', 'Prioriza fluidez (fps)'],
           ['detail', '📝', 'Texto / Código', 'Prioriza nitidez'],
-        ].map(([id, e, t, d]) => el('button', { class: `choice ${content.value === id ? 'active' : ''}`, onclick: () => { content.value = id; renderContent(); if (id === 'movie') moviePreset(); } }, el('span', { class: 'choice-emoji' }, e), el('b', {}, t), el('small', {}, d)))
+        ].map(([id, e, t, d]) => el('button', { class: `choice ${content.value === id ? 'active' : ''}`, onclick: () => { content.value = id; renderContent(); applyPreset(); } }, el('span', { class: 'choice-emoji' }, e), el('b', {}, t), el('small', {}, d)))
       );
+      liveHelp.hidden = content.value !== 'live';
     };
-    renderContent();
     // filme: 1080p a 30 fps (filmes são 24 fps; sobra banda para mais nitidez) e sempre com áudio
     const moviePreset = () => {
       res.value = '1080';
@@ -745,7 +791,15 @@ export class CallController {
     const fps = el('select', { class: 'input' }, ...[15, 30, 60, 120].map((f) => el('option', { value: f, selected: Number(st.screenFps) === f }, `${f} fps${f === 120 ? ' (se o monitor/navegador suportar)' : ''}`)));
     const audio = el('input', { type: 'checkbox', checked: st.screenAudio });
     const antiEcho = el('input', { type: 'checkbox', checked: st.restrictOwnAudio });
-    if (preset === 'movie') moviePreset();
+    // live: 1080p a 30 fps, com som, e o seletor já na lista de abas
+    const applyPreset = () => {
+      if (content.value === 'movie' || content.value === 'live') moviePreset();
+      if (content.value === 'live' && /^Tela \d+$/.test(name.value)) name.value = 'Live';
+      else if (content.value !== 'live' && name.value === 'Live') name.value = `Tela ${n}`;
+      if (go) go.textContent = content.value === 'live' ? 'Escolher a aba da live' : 'Escolher o que compartilhar';
+    };
+    renderContent();
+    applyPreset();
 
     const m = modal({
       title: preset === 'movie' ? '🍿 Compartilhar um filme / série' : '🖥️ Compartilhar tela',
@@ -753,6 +807,7 @@ export class CallController {
       content: el('div', { class: 'share-dialog' },
         el('label', { class: 'field' }, el('span', {}, 'Nome da transmissão (aparece pra quem assiste)'), name),
         el('div', { class: 'field' }, el('span', {}, 'O que você vai mostrar?'), contentPick),
+        liveHelp,
         el('div', { class: 'grid-2' },
           el('label', { class: 'field' }, el('span', {}, 'Resolução'), res),
           el('label', { class: 'field' }, el('span', {}, 'Quadros por segundo'), fps)
@@ -775,15 +830,19 @@ export class CallController {
           label: 'Escolher o que compartilhar',
           primary: true,
           onClick: (c) => {
-            const movie = content.value === 'movie';
-            const opts = { name: name.value, res: res.value, fps: Number(fps.value), content: movie ? 'motion' : content.value, audio: audio.checked, restrictOwnAudio: antiEcho.checked };
-            updateSettings({ screenRes: opts.res, screenFps: opts.fps, screenContent: content.value, screenAudio: opts.audio, restrictOwnAudio: opts.restrictOwnAudio });
+            const live = content.value === 'live';
+            const movie = live || content.value === 'movie';
+            const opts = { name: name.value, res: res.value, fps: Number(fps.value), content: movie ? 'motion' : content.value, audio: audio.checked, restrictOwnAudio: antiEcho.checked, live: movie, surface: live ? 'browser' : null };
+            const kind = content.value;
+            updateSettings({ screenKind: kind, screenRes: opts.res, screenFps: opts.fps, screenContent: movie ? 'motion' : kind, screenAudio: opts.audio, restrictOwnAudio: opts.restrictOwnAudio });
             c();
             Promise.resolve(this.startScreen(opts)).then(() => movie && this.media.screens.size && this.enterWatchLayout());
           },
         },
       ],
     });
+    go = [...document.querySelectorAll('button')].reverse().find((x) => x.textContent === 'Escolher o que compartilhar');
+    applyPreset();
     return m;
   }
 

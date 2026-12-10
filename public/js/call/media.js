@@ -261,6 +261,8 @@ export class LocalMedia {
         }
       : false;
 
+    // live (Game Awards etc.): o seletor do navegador já abre na lista de abas
+    if (opt.surface) video.displaySurface = opt.surface;
     if (opt.game) video.cursor = 'always'; // quem joga junto precisa ver o mouse do host
     const base = {
       video,
@@ -296,7 +298,9 @@ export class LocalMedia {
       content,
       audioSourceId: null,
       game: Boolean(opt.game),
-      opts: this._screenOpts(r, fps, content, opt.game),
+      live: Boolean(opt.live), // quem assiste já entra no layout de vídeo grande
+      audioStatus: wantAudio ? 'missing' : 'off',
+      opts: this._screenOpts(r, fps, content, opt.game, opt.live),
     };
     this.screens.set(scr.id, scr);
     vt.addEventListener('ended', () => this.stopScreen(scr.id));
@@ -304,11 +308,16 @@ export class LocalMedia {
 
     const at = captured.getAudioTracks()[0];
     if (at) {
+      // De onde vem o som e se a voz da call entrou junto (quem está na call se ouviria de volta):
+      // aba = só a aba; janela = só aquele programa; tela inteira = som do PC, limpo só se o navegador tirar a call
+      const clean = at.getSettings().restrictOwnAudio === true;
+      const antiEcho = opt.restrictOwnAudio ?? st.restrictOwnAudio;
+      scr.audioStatus = surface === 'browser' ? 'tab' : surface === 'window' ? 'window' : clean ? 'clean' : antiEcho ? 'echo-muted' : 'echo';
       const s = this._addAudioSource({
         kind: 'screen',
         label: `${scr.name} — áudio da ${SURFACE_LABEL[surface] || 'captura'}`,
         rawStream: new MediaStream([at]),
-        transmit: true,
+        transmit: scr.audioStatus !== 'echo-muted',
         screenId: scr.id,
       });
       scr.audioSourceId = s.id;
@@ -318,8 +327,10 @@ export class LocalMedia {
   }
 
   // game: transmissão do Modo Coop — fluidez e resposta rápida acima de tudo
-  _screenOpts(r, fps, content, game = false) {
-    const cap = Math.min(game ? Math.round(r.kbps * 1.5) : r.kbps, settings().maxBitrateKbps || r.kbps);
+  _screenOpts(r, fps, content, game = false, live = false) {
+    // live: cada pessoa assistindo recebe um envio separado, então o teto é menor para não estourar o upload
+    const top = game ? Math.round(r.kbps * 1.5) : live ? Math.min(r.kbps, 7000) : r.kbps;
+    const cap = Math.min(top, settings().maxBitrateKbps || r.kbps);
     return {
       maxBitrate: cap * 1000,
       maxFramerate: fps,
@@ -341,7 +352,7 @@ export class LocalMedia {
     else Object.assign(c, { width: { max: 7680 }, height: { max: 4320 } });
     await scr.track.applyConstraints(c).catch(() => {});
     scr.track.contentHint = scr.content === 'detail' ? 'detail' : 'motion';
-    scr.opts = this._screenOpts(r, scr.fps, scr.content, scr.game);
+    scr.opts = this._screenOpts(r, scr.fps, scr.content, scr.game, scr.live);
     this.onUpdateOpts(scr.track, scr.opts);
     this.onChange();
   }
@@ -360,7 +371,7 @@ export class LocalMedia {
   streamsMeta() {
     const meta = {};
     if (this.camera) meta[this.camera.stream.id] = { type: 'camera' };
-    for (const s of this.screens.values()) meta[s.id] = { type: 'screen', name: s.name, surface: s.surface, coop: s.coop || null };
+    for (const s of this.screens.values()) meta[s.id] = { type: 'screen', name: s.name, surface: s.surface, coop: s.coop || null, live: s.live };
     for (const a of this.sources.values()) meta[a.stream.id] = { type: 'audio', source: a.kind, screenId: a.screenId, label: a.label };
     return meta;
   }

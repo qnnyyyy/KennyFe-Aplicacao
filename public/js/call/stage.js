@@ -195,6 +195,17 @@ export class Stage {
         t.el.style.setProperty('--tile-color', info.user.color);
       }
     }
+    // volume da transmissão direto no bloco (equilibra com a voz da galera)
+    if (info.volume && !t.vol) {
+      const range = el('input', { type: 'range', min: 0, max: 200, value: Math.round(info.volume.value * 100) });
+      range.addEventListener('input', () => t.info.volume?.set(range.value / 100));
+      t.vol = el('label', { class: 'tile-vol', title: 'Volume da transmissão' }, icon('volume', 16), range);
+      for (const ev of ['pointerdown', 'click', 'dblclick']) t.vol.addEventListener(ev, (e) => e.stopPropagation());
+      t.el.append(t.vol);
+    } else if (!info.volume && t.vol) {
+      t.vol.remove();
+      t.vol = null;
+    }
     const pop = this.popouts.get(t.key);
     if (pop && !pop.closed) {
       const v = pop.document.querySelector('video');
